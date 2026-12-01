@@ -1,0 +1,2390 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Как видит беспилотник — Сенсоры и восприятие БПЛА</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --surface: #f7f6f2;
+      --surface-alt: #eceae3;
+      --ink: #0c0e12;
+      --ink-sec: #434a59;
+      --ink-muted: #6e7687;
+      --line: #e2e4ea;
+      --line-strong: #c6cad6;
+      --blue: #0052ff;
+      --blue-hover: #0041cc;
+      --blue-soft: rgba(0, 82, 255, 0.08);
+      --orange: #d95d16;
+      --orange-soft: rgba(217, 93, 22, 0.10);
+      --teal: #0b7a65;
+      --teal-soft: rgba(11, 122, 101, 0.10);
+      --indigo: #4338ca;
+      --indigo-soft: rgba(67, 56, 202, 0.09);
+      --green: #0a7f5a;
+      --green-soft: rgba(10, 127, 90, 0.10);
+      --amber: #b45309;
+      --amber-soft: rgba(180, 83, 9, 0.10);
+      --red: #c81e1e;
+      --red-soft: rgba(200, 30, 30, 0.09);
+      --section-accent: var(--blue);
+      --section-soft: var(--blue-soft);
+      --radius: 6px;
+      --radius-lg: 10px;
+      --font-sans: "Golos Text", "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+      --font-mono: "JetBrains Mono", "Cascadia Mono", Consolas, monospace;
+    }
+
+    #block2 { --section-accent: var(--orange); --section-soft: var(--orange-soft); }
+    #block3 { --section-accent: var(--teal); --section-soft: var(--teal-soft); }
+    #block4 { --section-accent: var(--indigo); --section-soft: var(--indigo-soft); }
+    #block5 { --section-accent: var(--orange); --section-soft: var(--orange-soft); }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.58;
+      font-size: 16px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .wrap {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 28px;
+    }
+
+    /* Header */
+    .header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .header-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 14px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--ink);
+      font-weight: 600;
+      font-size: 14.5px;
+      letter-spacing: -0.01em;
+    }
+
+    .logo-square {
+      width: 22px;
+      height: 22px;
+      background: var(--ink);
+      color: #ffffff;
+      display: grid;
+      place-items: center;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      border-radius: 3px;
+    }
+
+    .nav {
+      display: flex;
+      align-items: center;
+      gap: 22px;
+      flex-wrap: wrap;
+    }
+
+    .nav a {
+      text-decoration: none;
+      color: var(--ink-sec);
+      font-size: 13.5px;
+      font-weight: 500;
+      padding: 4px 0;
+      border-bottom: 1.5px solid transparent;
+      transition: color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .nav a:hover,
+    .nav a.active {
+      color: var(--ink);
+      border-bottom-color: var(--blue);
+    }
+
+    .course-tag {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--ink-muted);
+      white-space: nowrap;
+    }
+
+    .progress-bar {
+      height: 2px;
+      width: 0%;
+      background: linear-gradient(90deg, var(--blue), var(--teal), var(--orange));
+    }
+
+    /* Hero */
+    .hero {
+      padding: 72px 0 64px;
+      border-bottom: 1px solid var(--line);
+      background: linear-gradient(180deg, #ffffff 0%, #faf9f6 100%);
+    }
+
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--section-accent);
+      font-weight: 600;
+      margin-bottom: 18px;
+      display: block;
+    }
+
+    .hero-top {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 48px;
+      align-items: end;
+      margin-bottom: 44px;
+    }
+
+    h1 {
+      font-size: clamp(38px, 5vw, 60px);
+      line-height: 1.04;
+      letter-spacing: -0.032em;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .hero-copy p {
+      font-size: 17px;
+      color: var(--ink-sec);
+      margin-bottom: 24px;
+      max-width: 480px;
+    }
+
+    .hero-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px 22px;
+      font-size: 14px;
+      font-weight: 600;
+      border-radius: var(--radius);
+      text-decoration: none;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: all 0.16s ease;
+      font-family: var(--font-sans);
+    }
+
+    .btn-primary {
+      background: var(--blue);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      background: var(--blue-hover);
+    }
+
+    .btn-outline {
+      background: #ffffff;
+      color: var(--ink);
+      border-color: var(--line-strong);
+    }
+
+    .btn-outline:hover {
+      border-color: var(--orange);
+      color: var(--orange);
+    }
+
+    /* Index strip (Skydio clean horizontal specs with semantic color coding) */
+    .index-strip {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      border-top: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+      background: #ffffff;
+    }
+
+    .index-cell {
+      padding: 20px 18px;
+      text-decoration: none;
+      color: var(--ink);
+      border-right: 1px solid var(--line);
+      border-top: 2px solid transparent;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .index-cell:nth-child(1) { --cell-c: var(--blue); }
+    .index-cell:nth-child(2) { --cell-c: var(--orange); }
+    .index-cell:nth-child(3) { --cell-c: var(--teal); }
+    .index-cell:nth-child(4) { --cell-c: var(--indigo); }
+    .index-cell:nth-child(5) { --cell-c: var(--orange); }
+
+    .index-cell:last-child {
+      border-right: none;
+    }
+
+    .index-cell:hover {
+      background: var(--surface);
+      border-top-color: var(--cell-c);
+    }
+
+    .index-num {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--cell-c);
+      display: block;
+      margin-bottom: 6px;
+    }
+
+    .index-title {
+      font-size: 14.5px;
+      font-weight: 600;
+      line-height: 1.3;
+      display: block;
+    }
+
+    /* Sections */
+    .section {
+      padding: 84px 0;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .section.tinted {
+      background: var(--surface);
+    }
+
+    .section-header {
+      display: grid;
+      grid-template-columns: 0.95fr 1.05fr;
+      gap: 40px;
+      align-items: end;
+      margin-bottom: 40px;
+    }
+
+    h2 {
+      font-size: clamp(28px, 3.2vw, 40px);
+      line-height: 1.1;
+      letter-spacing: -0.025em;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .section-lead {
+      font-size: 16.5px;
+      color: var(--ink-sec);
+    }
+
+    /* Studio Stage & Simulator Layout */
+    .stage {
+      display: grid;
+      grid-template-columns: 1.38fr 0.82fr;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-lg);
+      background: #ffffff;
+      overflow: hidden;
+    }
+
+    .viewport {
+      display: flex;
+      flex-direction: column;
+      border-right: 1px solid var(--line);
+      background: var(--surface);
+    }
+
+    .viewport.dark-screen {
+      background: #0d1117;
+    }
+
+    .viewport-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 18px;
+      background: #ffffff;
+      border-bottom: 1px solid var(--line);
+      font-size: 13px;
+    }
+
+    .dark-screen .viewport-bar {
+      background: #141922;
+      border-bottom-color: #262e3d;
+      color: #d1d5db;
+    }
+
+    .bar-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .bar-label {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--ink-muted);
+      margin-right: 4px;
+    }
+
+    .dark-screen .bar-label {
+      color: #9ca3af;
+    }
+
+    .seg-btn {
+      background: transparent;
+      border: 1px solid var(--line);
+      color: var(--ink-sec);
+      padding: 5px 11px;
+      border-radius: 4px;
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.14s ease;
+      font-family: var(--font-sans);
+    }
+
+    .seg-btn:hover {
+      border-color: var(--ink);
+      color: var(--ink);
+    }
+
+    .seg-btn.active {
+      background: var(--ink);
+      border-color: var(--ink);
+      color: #ffffff;
+    }
+
+    .dark-screen .seg-btn {
+      border-color: #2e384b;
+      color: #b4bccb;
+    }
+
+    .dark-screen .seg-btn:hover {
+      border-color: #6b778d;
+      color: #ffffff;
+    }
+
+    .dark-screen .seg-btn.active {
+      background: var(--section-accent);
+      border-color: var(--section-accent);
+      color: #ffffff;
+    }
+
+    .canvas-box {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 10;
+    }
+
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .viewport-foot {
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 10px 18px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--ink-muted);
+      background: #ffffff;
+      border-top: 1px solid var(--line);
+    }
+
+    .dark-screen .viewport-foot {
+      background: #121720;
+      border-top-color: #262e3d;
+      color: #8b95a7;
+    }
+
+    /* Side Inspector */
+    .side-panel {
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 20px;
+      background: #ffffff;
+    }
+
+    .sensor-tabs {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+      margin-bottom: 18px;
+    }
+
+    .sensor-tab {
+      text-align: left;
+      background: var(--surface);
+      border: 1px solid transparent;
+      color: var(--ink-sec);
+      padding: 8px 10px;
+      border-radius: 4px;
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.14s ease;
+      font-family: var(--font-sans);
+    }
+
+    .sensor-tab:hover {
+      background: var(--surface-alt);
+      color: var(--ink);
+    }
+
+    .sensor-tab.active {
+      background: var(--blue-soft);
+      border-color: var(--blue);
+      color: var(--blue);
+      font-weight: 600;
+    }
+
+    .meta-kicker {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--section-accent);
+      font-weight: 600;
+      display: block;
+      margin-bottom: 6px;
+    }
+
+    .side-panel h3 {
+      font-size: 20px;
+      font-weight: 600;
+      letter-spacing: -0.015em;
+      margin-bottom: 14px;
+      color: var(--ink);
+    }
+
+    .kv-list {
+      border-top: 1px solid var(--line);
+    }
+
+    .kv-row {
+      padding: 11px 0;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .kv-key {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--ink-muted);
+      margin-bottom: 4px;
+      display: block;
+    }
+
+    .kv-val {
+      font-size: 14px;
+      color: var(--ink-sec);
+      line-height: 1.5;
+    }
+
+    .note-strip {
+      background: var(--surface);
+      border-left: 2px solid var(--ink);
+      padding: 12px 14px;
+      font-size: 13.5px;
+      color: var(--ink-sec);
+    }
+
+    .note-strip.alert {
+      border-left-color: var(--section-accent);
+      background: var(--section-soft);
+      color: var(--ink);
+    }
+
+    /* Editorial Grids (no noisy card shadows) */
+    .split-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 28px;
+      margin-top: 32px;
+    }
+
+    .spec-block {
+      border-top: 2px solid var(--blue);
+      padding: 18px 20px;
+      background: #ffffff;
+      border-right: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+      border-left: 1px solid var(--line);
+      border-radius: 0 0 var(--radius) var(--radius);
+    }
+
+    .spec-block.secondary {
+      border-top-color: var(--indigo);
+    }
+
+    .spec-block h3 {
+      font-size: 18px;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+
+    .spec-block p {
+      font-size: 15px;
+      color: var(--ink-sec);
+    }
+
+    .cols-4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: #ffffff;
+      margin-top: 32px;
+    }
+
+    .col-item {
+      padding: 22px;
+      border-right: 1px solid var(--line);
+    }
+
+    .col-item:last-child {
+      border-right: none;
+    }
+
+    .col-item .code {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--section-accent);
+      margin-bottom: 8px;
+      display: block;
+    }
+
+    .fusion-step-1 { border-top: 2px solid var(--indigo); }
+    .fusion-step-1 .code { color: var(--indigo); }
+    .fusion-step-2 { border-top: 2px solid var(--teal); }
+    .fusion-step-2 .code { color: var(--teal); }
+    .fusion-step-3 { border-top: 2px solid var(--orange); }
+    .fusion-step-3 .code { color: var(--orange); }
+
+    .col-item h3 {
+      font-size: 16.5px;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+
+    .col-item p {
+      font-size: 14px;
+      color: var(--ink-sec);
+    }
+
+    /* Clean Technical Table */
+    .table-box {
+      margin-top: 32px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: #ffffff;
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+      min-width: 720px;
+    }
+
+    th, td {
+      padding: 14px 18px;
+      text-align: left;
+      border-bottom: 1px solid var(--line);
+      vertical-align: top;
+    }
+
+    th {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--ink-muted);
+      background: var(--surface);
+      font-weight: 600;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    td {
+      color: var(--ink-sec);
+    }
+
+    td strong {
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    .dot {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      margin-right: 7px;
+      vertical-align: middle;
+    }
+
+    .dot-ok { background: var(--green); }
+    .dot-mid { background: var(--amber); }
+    .dot-bad { background: var(--red); }
+
+    /* Status badges inside side inspector */
+    .status-line {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 9px 0;
+      border-bottom: 1px solid var(--line);
+      font-size: 13.5px;
+    }
+
+    .status-line:last-child {
+      border-bottom: none;
+    }
+
+    .pill {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 3px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .pill-ok { background: var(--green-soft); color: var(--green); }
+    .pill-mid { background: var(--amber-soft); color: var(--amber); }
+    .pill-bad { background: var(--red-soft); color: var(--red); }
+
+    /* Scenarios */
+    .tab-row {
+      display: flex;
+      flex-wrap: wrap;
+      border-bottom: 1px solid var(--line);
+      gap: 4px;
+      margin-bottom: 28px;
+    }
+
+    .tab-link {
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid transparent;
+      padding: 12px 18px;
+      font-size: 14.5px;
+      font-weight: 500;
+      color: var(--ink-sec);
+      cursor: pointer;
+      font-family: var(--font-sans);
+      transition: all 0.15s ease;
+    }
+
+    .tab-link:hover {
+      color: var(--ink);
+    }
+
+    .tab-link.active {
+      color: var(--section-accent);
+      border-bottom-color: var(--section-accent);
+      font-weight: 600;
+    }
+
+    .scenario-grid {
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      gap: 36px;
+      align-items: start;
+      background: #ffffff;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-lg);
+      padding: 28px;
+    }
+
+    /* Sources */
+    .sources-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+    }
+
+    .source-card {
+      padding: 18px 20px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: #ffffff;
+      font-size: 14px;
+      color: var(--ink-sec);
+    }
+
+    .source-card strong {
+      color: var(--ink);
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    .source-card a {
+      color: var(--blue);
+      text-decoration: none;
+      word-break: break-all;
+      font-size: 13px;
+    }
+
+    .source-card a:hover {
+      text-decoration: underline;
+    }
+
+    .footer {
+      padding: 36px 0 48px;
+      font-size: 13.5px;
+      color: var(--ink-muted);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    @media (max-width: 980px) {
+      .hero-top,
+      .section-header,
+      .stage,
+      .split-2,
+      .cols-4,
+      .scenario-grid,
+      .sources-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .viewport {
+        border-right: none;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .col-item {
+        border-right: none;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .col-item:last-child {
+        border-bottom: none;
+      }
+
+      .index-strip {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .index-cell {
+        border-right: none;
+        border-bottom: 1px solid var(--line);
+        padding-left: 0;
+      }
+
+      .nav {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="header">
+    <div class="header-inner">
+      <a href="#top" class="logo">
+        <span class="logo-square">UAV</span>
+        <span>Как видит беспилотник</span>
+      </a>
+      <nav class="nav" aria-label="Разделы проекта">
+        <a href="#block1">Архитектура 3D</a>
+        <a href="#block2">Оптика и ИК</a>
+        <a href="#block3">Дальномеры</a>
+        <a href="#block4">Навигация</a>
+        <a href="#block5">Sensor Fusion и ЧС</a>
+        <a href="#sources">Источники</a>
+      </nav>
+      <span class="course-tag">Трек 02 · БПЛА</span>
+    </div>
+    <div class="progress-bar" id="progressBar"></div>
+  </header>
+
+  <main id="top">
+    <!-- HERO -->
+    <section class="hero">
+      <div class="wrap">
+        <span class="eyebrow">Курс «Защита и действия человека в условиях ЧС» · Трек 02</span>
+        <div class="hero-top">
+          <h1>Как беспилотник видит мир и ориентируется без пилота</h1>
+          <div class="hero-copy">
+            <p>
+              Дрон воспринимает пространство не одним объективом, а связкой камер разных диапазонов спектра,
+              лазерных и радиолокационных дальномеров, инерциальных датчиков и алгоритмов фильтрации.
+              Разберите каждый контур на интерактивных стендах ниже.
+            </p>
+            <div class="hero-actions">
+              <a href="#block1" class="btn btn-primary">Открыть 3D-разбор</a>
+              <a href="#block2" class="btn btn-outline">Симулятор камер и ЧС</a>
+            </div>
+          </div>
+        </div>
+
+        <div class="index-strip">
+          <a href="#block1" class="index-cell">
+            <span class="index-num">01</span>
+            <span class="index-title">Архитектура сенсоров в 3D</span>
+          </a>
+          <a href="#block2" class="index-cell">
+            <span class="index-num">02</span>
+            <span class="index-title">Оптика, тепловизор и NDVI</span>
+          </a>
+          <a href="#block3" class="index-cell">
+            <span class="index-num">03</span>
+            <span class="index-title">LiDAR, стерео и радар 77 ГГц</span>
+          </a>
+          <a href="#block4" class="index-cell">
+            <span class="index-num">04</span>
+            <span class="index-title">Навигация без спутников</span>
+          </a>
+          <a href="#block5" class="index-cell">
+            <span class="index-num">05</span>
+            <span class="index-title">Sensor Fusion и кейсы ЧС</span>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- BLOCK 1: 3D Architecture -->
+    <section id="block1" class="section tinted">
+      <div class="wrap">
+        <div class="section-header">
+          <div>
+            <span class="eyebrow">01 · Архитектура восприятия</span>
+            <h2>Два контура: оценка среды и контроль собственного движения</h2>
+          </div>
+          <p class="section-lead">
+            Бортовая сенсорика делится на внешние датчики (exteroceptive), считывающие препятствия и тепловой фон,
+            и внутренние (proprioceptive), удерживающие аппарат в воздухе. Поворачивайте 3D-модель и выбирайте
+            узлы на раме.
+          </p>
+        </div>
+
+        <div class="stage">
+          <div class="viewport">
+            <div class="viewport-bar">
+              <div class="bar-group">
+                <span class="bar-label">Ракурс</span>
+                <button class="seg-btn active" data-view="iso" type="button">Изометрия</button>
+                <button class="seg-btn" data-view="front" type="button">Спереди</button>
+                <button class="seg-btn" data-view="bottom" type="button">Снизу</button>
+                <button class="seg-btn" data-view="auto" id="autoRotateBtn" type="button">Вращение</button>
+              </div>
+              <div class="bar-group">
+                <button class="seg-btn" id="zoomOutBtn" type="button">−</button>
+                <button class="seg-btn" id="zoomInBtn" type="button">+</button>
+              </div>
+            </div>
+            <div class="canvas-box">
+              <canvas id="drone3dCanvas" aria-label="Интерактивная 3D-схема датчиков БПЛА"></canvas>
+            </div>
+            <div class="viewport-foot">
+              <span>Тяните мышью для вращения · Нажимайте на маркеры 01–08</span>
+              <span id="droneAngleReadout">YAW 33° · PITCH 21°</span>
+            </div>
+          </div>
+
+          <div class="side-panel">
+            <div>
+              <div class="sensor-tabs" id="sensor3dPills"></div>
+              <div id="sensor3dDetail"></div>
+            </div>
+            <div class="note-strip">
+              Чем сложнее обстановка (дым, отсутствие спутникового сигнала, ночь), тем меньше аппарат полагается
+              на один сенсор и тем важнее взаимное резервирование каналов.
+            </div>
+          </div>
+        </div>
+
+        <div class="split-2">
+          <div class="spec-block">
+            <h3>Внешние сенсоры (Exteroceptive)</h3>
+            <p>
+              Отвечают за картину вокруг дрона: RGB-подвес, тепловизор LWIR, мультиспектральные матрицы, LiDAR,
+              стереопары, ультразвук и миллиметровый радар. Обеспечивают облёт препятствий, поиск пострадавших и
+              картографирование зоны ЧС.
+            </p>
+          </div>
+          <div class="spec-block secondary">
+            <h3>Внутренние и навигационные (Proprioceptive)</h3>
+            <p>
+              Отвечают за углы наклона, ускорение, высоту и координаты самого БПЛА: инерциальный блок IMU
+              (гироскопы и акселерометры), барометр, магнитометр и приёмник GNSS. Без них невозможна базовая
+              стабилизация висения.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- BLOCK 2: Optical & Spectral Vision -->
+    <section id="block2" class="section">
+      <div class="wrap">
+        <div class="section-header">
+          <div>
+            <span class="eyebrow">02 · Электромагнитный спектр</span>
+            <h2>Что видит камера в темноте, задымлении и сквозь стекло</h2>
+          </div>
+          <p class="section-lead">
+            Обычная матрица работает только в видимом свете (400–700 нм). Для разведки ЧС и поисково-спасательных
+            работ к ней добавляют курсовую FPV-оптику, длинноволновый тепловизор и мультиспектральные каналы.
+          </p>
+        </div>
+
+        <div class="stage">
+          <div class="viewport dark-screen">
+            <div class="viewport-bar">
+              <div class="bar-group">
+                <span class="bar-label">Канал</span>
+                <button class="seg-btn active" data-cam="rgb" type="button">RGB</button>
+                <button class="seg-btn" data-cam="fpv" type="button">FPV + OSD</button>
+                <button class="seg-btn" data-cam="thermal" type="button">Тепловизор LWIR</button>
+                <button class="seg-btn" data-cam="ndvi" type="button">Мультиспектр NDVI</button>
+              </div>
+              <div class="bar-group">
+                <span class="bar-label">Среда</span>
+                <button class="seg-btn active" data-env="day" type="button">День</button>
+                <button class="seg-btn" data-env="night" type="button">Ночь</button>
+                <button class="seg-btn" data-env="smoke" type="button">Дым</button>
+                <button class="seg-btn" data-env="glass" type="button">Стекло</button>
+              </div>
+            </div>
+            <div class="canvas-box">
+              <canvas id="visionCanvas" aria-label="Симулятор камер БПЛА в различных условиях"></canvas>
+            </div>
+            <div class="viewport-foot">
+              <span>Объекты сцены: кромка леса, человек, строение с окном, скрытый очаг тления</span>
+              <span id="visionHintRight">400–700 нм</span>
+            </div>
+          </div>
+
+          <div class="side-panel" id="visionInspector"></div>
+        </div>
+
+        <div class="cols-4">
+          <div class="col-item">
+            <span class="code">400–700 нм</span>
+            <h3>RGB-подвес</h3>
+            <p>Высокая детализация (12–48 Мп) и зум на 3-осевом стабилизаторе. Днём даёт максимум деталей, в темноте и дыму теряет информативность.</p>
+          </div>
+          <div class="col-item">
+            <span class="code">&lt; 30 мс задержка</span>
+            <h3>FPV + OSD</h3>
+            <p>Широкий угол (120–160°) для пилотирования в проёмах и завалах. Телеметрия (горизонт, высота, напряжение) выводится поверх кадра.</p>
+          </div>
+          <div class="col-item">
+            <span class="code">8–14 мкм</span>
+            <h3>Тепловизор LWIR</h3>
+            <p>Фиксирует тепловое излучение. Находит людей ночью и очаги тления в лёгком дыму, но не проходит сквозь обычное оконное стекло.</p>
+          </div>
+          <div class="col-item">
+            <span class="code">Red Edge + NIR</span>
+            <h3>Мультиспектр</h3>
+            <p>Расчёт индекса NDVI и выделение границ воды, гарей и повреждённой растительности после экологических и природных ЧС.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- BLOCK 3: Depth & Obstacle Detection -->
+    <section id="block3" class="section tinted">
+      <div class="wrap">
+        <div class="section-header">
+          <div>
+            <span class="eyebrow">03 · Геометрия и дальномеры</span>
+            <h2>Как дрон обнаруживает провода, кроны и стеклянные фасады</h2>
+          </div>
+          <p class="section-lead">
+            Одиночная камера не знает точного расстояния до преграды. Для безопасного автономного облёта применяют
+            лазерные сканеры, стереопары, миллиметровые радары и ультразвуковые датчики ближней зоны.
+          </p>
+        </div>
+
+        <div class="stage">
+          <div class="viewport dark-screen">
+            <div class="viewport-bar">
+              <div class="bar-group">
+                <span class="bar-label">Дальномер</span>
+                <button class="seg-btn active" data-depth="lidar" type="button">LiDAR</button>
+                <button class="seg-btn" data-depth="stereo" type="button">Стереокамера</button>
+                <button class="seg-btn" data-depth="radar" type="button">Радар 77 ГГц</button>
+                <button class="seg-btn" data-depth="sonar" type="button">УЗ / ToF</button>
+              </div>
+              <div class="bar-group">
+                <button class="seg-btn" id="depthFogBtn" type="button">Туман / Дым: ВЫКЛ</button>
+              </div>
+            </div>
+            <div class="canvas-box">
+              <canvas id="depthCanvas" aria-label="Симулятор измерения расстояния до препятствий"></canvas>
+            </div>
+            <div class="viewport-foot">
+              <span>Препятствия: провода ЛЭП, стекло, крона дерева, бетонная стена</span>
+              <span id="depthHintRight">TOF 905 / 1550 нм</span>
+            </div>
+          </div>
+
+          <div class="side-panel" id="depthInspector"></div>
+        </div>
+
+        <div class="table-box">
+          <table>
+            <thead>
+              <tr>
+                <th>Сенсор</th>
+                <th>Принцип действия</th>
+                <th>Дальность</th>
+                <th>Темнота</th>
+                <th>Туман и дым</th>
+                <th>Провода ЛЭП и стекло</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>LiDAR</strong></td>
+                <td>Время возврата лазерного импульса (Time-of-Flight), 3D-облако точек</td>
+                <td>30–250+ м</td>
+                <td><span class="dot dot-ok"></span>Работает</td>
+                <td><span class="dot dot-mid"></span>Ослабление и блики на каплях</td>
+                <td>Видит провода при высокой плотности; стекло часто пропускает луч</td>
+              </tr>
+              <tr>
+                <td><strong>Стереокамера</strong></td>
+                <td>Две камеры вычисляют глубину по смещению текстурных точек</td>
+                <td>0.5–30 м</td>
+                <td><span class="dot dot-bad"></span>Нужен свет</td>
+                <td><span class="dot dot-bad"></span>Теряет контраст</td>
+                <td>Плохо различает тонкие провода, однотонные стены и чистое стекло</td>
+              </tr>
+              <tr>
+                <td><strong>Радар 77 ГГц</strong></td>
+                <td>Отражение миллиметровых радиоволн и оценка скорости (Доплер)</td>
+                <td>1–100+ м</td>
+                <td><span class="dot dot-ok"></span>Работает</td>
+                <td><span class="dot dot-ok"></span>Проходит сквозь дым и туман</td>
+                <td>Надёжно фиксирует металлические провода; низкое угловое разрешение</td>
+              </tr>
+              <tr>
+                <td><strong>ИК ToF</strong></td>
+                <td>Фазовый сдвиг или время отклика модулированного ИК-света</td>
+                <td>0.1–12 м</td>
+                <td><span class="dot dot-ok"></span>Работает</td>
+                <td><span class="dot dot-bad"></span>Рассеивается</td>
+                <td>Чувствителен к прямому солнцу, проходит сквозь стекло</td>
+              </tr>
+              <tr>
+                <td><strong>Ультразвук</strong></td>
+                <td>Акустический импульс (40+ кГц) для контроля дистанции у земли</td>
+                <td>0.2–5 м</td>
+                <td><span class="dot dot-ok"></span>Работает</td>
+                <td><span class="dot dot-ok"></span>Устойчив к дыму</td>
+                <td>Отражается от стекла, но гасится мягкими поверхностями и шумом винтов</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- BLOCK 4: Navigation & GPS-Denied -->
+    <section id="block4" class="section">
+      <div class="wrap">
+        <div class="section-header">
+          <div>
+            <span class="eyebrow">04 · Навигация и удержание позиции</span>
+            <h2>Как беспилотник летит при потере спутникового сигнала</h2>
+          </div>
+          <p class="section-lead">
+            Внутри зданий, под эстакадами и в зоне радиопомех приёмник GNSS отключается. Чтобы не потерять
+            управление, автопилот переходит на оптический поток (Optical Flow) и построение карты (SLAM).
+          </p>
+        </div>
+
+        <div class="stage">
+          <div class="viewport dark-screen">
+            <div class="viewport-bar">
+              <div class="bar-group">
+                <span class="bar-label">Режим среды</span>
+                <button class="seg-btn active" data-nav="open" type="button">Открытое небо (GNSS)</button>
+                <button class="seg-btn" data-nav="indoor" type="button">Внутри здания (без GNSS)</button>
+                <button class="seg-btn" data-nav="jam" type="button">Помехи + гладкий пол</button>
+              </div>
+            </div>
+            <div class="canvas-box">
+              <canvas id="navCanvas" aria-label="Симулятор навигационного контура БПЛА"></canvas>
+            </div>
+            <div class="viewport-foot">
+              <span id="navHintLeft">Контур: GNSS + IMU + Барометр</span>
+              <span id="navHintRight">Ошибка позиции: ~1.5 м</span>
+            </div>
+          </div>
+
+          <div class="side-panel" id="navInspector"></div>
+        </div>
+
+        <div class="cols-4">
+          <div class="col-item">
+            <span class="code">200–1000 Гц</span>
+            <h3>IMU (Гироскоп + Акселерометр)</h3>
+            <p>Замеряет угловые скорости и ускорения сотни раз в секунду. Без внешней поправки быстро накапливает дрейф координат.</p>
+          </div>
+          <div class="col-item">
+            <span class="code">5–10 Гц</span>
+            <h3>GNSS (ГЛОНАСС / GPS)</h3>
+            <p>Глобальные координаты и точный возврат на базу. Не работает под бетонными перекрытиями и подавляется помехами.</p>
+          </div>
+          <div class="col-item">
+            <span class="code">20–50 Гц</span>
+            <h3>Барометр и компас</h3>
+            <p>Барометр держит высоту по давлению воздуха; магнитометр задаёт курс, но искажается возле арматуры и ЛЭП.</p>
+          </div>
+          <div class="col-item">
+            <span class="code">30–120 Гц</span>
+            <h3>Optical Flow + SLAM</h3>
+            <p>Нижняя камера с дальномером оценивает снос по текстуре пола, а SLAM локализует дрон по геометрии стен.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- BLOCK 5: Sensor Fusion, Scenarios & Self-check -->
+    <section id="block5" class="section tinted">
+      <div class="wrap">
+        <div class="section-header">
+          <div>
+            <span class="eyebrow">05 · Sensor Fusion и практика ЧС</span>
+            <h2>Как алгоритмы объединяют датчики в реальной операции</h2>
+          </div>
+          <p class="section-lead">
+            Расширенный фильтр Калмана (EKF2) непрерывно сверяет быстрый прогноз от IMU с показаниями камер,
+            дальномеров и спутников. Если один датчик даёт сбой, фильтр отсекает его и опирается на резервный канал.
+          </p>
+        </div>
+
+        <div class="cols-4" style="grid-template-columns: repeat(3, 1fr); margin-top: 0; margin-bottom: 44px;">
+          <div class="col-item fusion-step-1">
+            <span class="code">ШАГ 01 · ПРОГНОЗ</span>
+            <h3>Инерциальная модель (1000 Гц)</h3>
+            <p>IMU задаёт мгновенный прогноз углов и скорости между редкими внешними измерениями, чтобы дрон парировал порывы ветра.</p>
+          </div>
+          <div class="col-item fusion-step-2">
+            <span class="code">ШАГ 02 · КОРРЕКЦИЯ</span>
+            <h3>Сверка со средой</h3>
+            <p>GNSS, барометр, Optical Flow и SLAM регулярно сбрасывают накопленную ошибку инерциального счисления.</p>
+          </div>
+          <div class="col-item fusion-step-3">
+            <span class="code">ШАГ 03 · ФИЛЬТРАЦИЯ</span>
+            <h3>Отбраковка аномалий</h3>
+            <p>При резком скачке координат (спуфинг) или магнитной наводке фильтр снижает вес этого канала и удерживает аппарат по исправным сенсорам.</p>
+          </div>
+        </div>
+
+        <div class="tab-row" id="scenarioTabs">
+          <button class="tab-link active" data-scen="forest" type="button">Поиск человека в ночном лесу</button>
+          <button class="tab-link" data-scen="fire" type="button">Разведка пожара и задымления</button>
+          <button class="tab-link" data-scen="flood" type="button">Паводок и ледовые заторы</button>
+          <button class="tab-link" data-scen="power" type="button">Осмотр ЛЭП в тумане</button>
+        </div>
+
+        <div class="scenario-grid" id="scenarioContent"></div>
+      </div>
+    </section>
+
+    <!-- SOURCES -->
+    <section id="sources" class="section" style="border-bottom: none; padding-bottom: 48px;">
+      <div class="wrap">
+        <div class="section-header" style="margin-bottom: 28px;">
+          <div>
+            <span class="eyebrow">Библиография и проверка фактов</span>
+            <h2>Использованные источники</h2>
+          </div>
+          <p class="section-lead">
+            Все технические характеристики, диапазоны длин волн, ограничения тепловизоров и логика работы EKF2
+            сверены с открытой документацией автопилотов и методическими материалами.
+          </p>
+        </div>
+
+        <div class="sources-grid">
+          <div class="source-card">
+            <strong>1. PX4 Autopilot User Guide — Sensors &amp; EKF2 Estimator</strong>
+            Логика объединения IMU, GNSS, барометра, Optical Flow и отбраковка сбоев в расширенном фильтре Калмана.
+            <br /><a href="https://docs.px4.io/main/en/advanced_config/tuning_the_ecl_ekf.html" target="_blank" rel="noopener">docs.px4.io/main/en/advanced_config/tuning_the_ecl_ekf.html</a>
+          </div>
+          <div class="source-card">
+            <strong>2. PX4 User Guide — Optical Flow &amp; Rangefinders</strong>
+            Требования к калибровке и совместной работе нижней камеры потока с лазерным дальномером в помещениях.
+            <br /><a href="https://docs.px4.io/main/en/sensor/optical_flow.html" target="_blank" rel="noopener">docs.px4.io/main/en/sensor/optical_flow.html</a>
+          </div>
+          <div class="source-card">
+            <strong>3. ArduPilot Documentation — Rangefinders &amp; Avoidance</strong>
+            Характеристики и области применения LiDAR, стереопар, сонаров и радаров при облёте препятствий.
+            <br /><a href="https://ardupilot.org/copter/docs/common-rangefinder-landingpage.html" target="_blank" rel="noopener">ardupilot.org/copter/docs/common-rangefinder-landingpage.html</a>
+          </div>
+          <div class="source-card">
+            <strong>4. Siegwart R., Nourbakhsh I. R., Scaramuzza D.</strong>
+            <em>Introduction to Autonomous Mobile Robots</em> (MIT Press). Классификация экстероцептивных и проприоцептивных сенсоров, одометрия и SLAM.
+          </div>
+          <div class="source-card">
+            <strong>5. Применение БАС в деятельности МЧС России</strong>
+            Методика поисково-спасательных работ, тепловизионной разведки пожаров и мониторинга паводков.
+            <br /><a href="https://mchs.gov.ru/" target="_blank" rel="noopener">mchs.gov.ru</a>
+          </div>
+          <div class="source-card">
+            <strong>6. Teledyne FLIR — Thermal Imaging Through Glass</strong>
+            Физическое объяснение непрозрачности обычного силикатного стекла для длинноволнового ИК-диапазона (8–14 мкм).
+            <br /><a href="https://www.flir.com/discover/rd-science/can-thermal-imaging-see-through-glass/" target="_blank" rel="noopener">flir.com/discover/rd-science/can-thermal-imaging-see-through-glass/</a>
+          </div>
+        </div>
+
+        <div class="footer">
+          <span>Курс «Защита и действия человека в условиях чрезвычайных ситуаций» · Трек 02. Беспилотники и БПЛА</span>
+          <span>Университет ИТМО</span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // Scroll progress & active navigation
+    const progressBar = document.getElementById("progressBar");
+    const navLinks = Array.from(document.querySelectorAll(".nav a"));
+    const sections = navLinks.map(a => document.querySelector(a.getAttribute("href"))).filter(Boolean);
+
+    window.addEventListener("scroll", () => {
+      const h = document.documentElement;
+      const pct = (h.scrollTop / (h.scrollHeight - h.clientHeight || 1)) * 100;
+      progressBar.style.width = pct.toFixed(1) + "%";
+      let cur = "";
+      for (const s of sections) {
+        if (s.getBoundingClientRect().top <= 140) cur = s.id;
+      }
+      navLinks.forEach(a => a.classList.toggle("active", a.getAttribute("href") === "#" + cur));
+    }, { passive: true });
+
+    function fitCanvas(canvas) {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.max(320, Math.round(rect.width));
+      const h = Math.max(200, Math.round(rect.height));
+      if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
+        canvas.width = w * dpr;
+        canvas.height = h * dpr;
+      }
+      const ctx = canvas.getContext("2d");
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { ctx, w, h };
+    }
+
+    // =========================================================
+    // BLOCK 1: Studio Light 3D Drone Inspection
+    // =========================================================
+    const sensors3D = [
+      {
+        id: "rgb", code: "01", short: "RGB-подвес",
+        name: "Стабилизированная RGB-камера",
+        cat: "Внешний сенсор",
+        pos: [0, -28, 72], color: "#0052ff",
+        how: "CMOS-матрица фиксирует отражённый видимый свет (400–700 нм). Механический 3-осевой подвес компенсирует наклон рамы при манёврах.",
+        role: "Детальный осмотр объектов, чтение маркировки, построение ортофотопланов и проверка тепловых аномалий.",
+        limit: "Теряет информативность в темноте, при встречном солнце и в плотном задымлении."
+      },
+      {
+        id: "thermal", code: "02", short: "Тепловизор",
+        name: "Тепловизионный модуль LWIR",
+        cat: "Внешний сенсор",
+        pos: [18, -26, 70], color: "#c2410c",
+        how: "Микроболометр регистрирует собственное тепловое излучение объектов в длинноволновом ИК-диапазоне (8–14 мкм).",
+        role: "Поиск людей в лесу ночью и обнаружение скрытых очагов тления сквозь лёгкий дым.",
+        limit: "Не проникает через обычное оконное стекло (отражает LWIR); более низкое разрешение по сравнению с RGB."
+      },
+      {
+        id: "lidar", code: "03", short: "LiDAR",
+        name: "Лазерный сканер LiDAR",
+        cat: "Внешний сенсор",
+        pos: [0, 38, 12], color: "#0a7f5a",
+        how: "Импульсный лазер (905 или 1550 нм) измеряет время возврата луча и формирует 3D-облако точек.",
+        role: "Точная съёмка рельефа под кронами деревьев (multi-return) и облёт препятствий в темноте.",
+        limit: "Рассеивается в плотном тумане и дыму; высокая масса и энергопотребление."
+      },
+      {
+        id: "radar", code: "04", short: "Радар 77 ГГц",
+        name: "Миллиметровый радар",
+        cat: "Внешний сенсор",
+        pos: [0, 12, 68], color: "#4f46e5",
+        how: "Излучает радиоволны 77 ГГц, измеряя дистанцию и радиальную скорость препятствий по эффекту Доплера.",
+        role: "Обнаружение тонких проводов ЛЭП и крупных преград сквозь туман, дождь и дым.",
+        limit: "Низкое угловое разрешение — фиксирует расстояние до объекта, но не его детальную форму."
+      },
+      {
+        id: "stereo", code: "05", short: "Стереопары",
+        name: "Стереокамеры облёта",
+        cat: "Внешний сенсор",
+        pos: [-24, 6, 62], color: "#0284c7",
+        how: "Пара разнесённых объективов вычисляет карту глубины по смещению текстурных точек между кадрами.",
+        role: "Круговое или переднее уклонение от стен, веток и строений на средних скоростях.",
+        limit: "Требует освещённости и текстуры; слабо видит чистое стекло и тонкие провода."
+      },
+      {
+        id: "optflow", code: "06", short: "Optical Flow",
+        name: "Камера потока + ToF-дальномер",
+        cat: "Внешний / Навигационный",
+        pos: [0, -24, -18], color: "#0d9488",
+        how: "Нижняя камера отслеживает сдвиг текстуры поверхности, а дальномер задаёт высоту для пересчёта в скорость (м/с).",
+        role: "Удержание позиции внутри помещений и при кратковременном отсутствии спутников.",
+        limit: "Сбоит в полной темноте и над гладкими однотонными поверхностями (вода, чистый снег)."
+      },
+      {
+        id: "gnss", code: "07", short: "GNSS",
+        name: "Спутниковый приёмник GNSS",
+        cat: "Навигационный сенсор",
+        pos: [0, 44, -22], color: "#b45309",
+        how: "Принимает сигналы спутников ГЛОНАСС, GPS и Galileo для расчёта глобальных координат и скорости.",
+        role: "Автономный полёт по маршруту, точный возврат домой (RTL) и геопривязка снимков ЧС.",
+        limit: "Экранируется бетонными перекрытиями, уязвим к радиопомехам и спуфингу."
+      },
+      {
+        id: "imu", code: "08", short: "IMU + Баро",
+        name: "Инерциальный блок IMU и барометр",
+        cat: "Внутренний сенсор",
+        pos: [0, 2, 0], color: "#c81e1e",
+        how: "3-осевой гироскоп и акселерометр (200–1000 Гц) с барометром давления внутри виброразвязанного блока.",
+        role: "Непрерывная стабилизация углов крена/тангажа и удержание высоты.",
+        limit: "Без внешней коррекции от GNSS или Optical Flow быстро накапливает ошибку смещения."
+      }
+    ];
+
+    let activeSensorId = "rgb";
+    const pillsEl = document.getElementById("sensor3dPills");
+    const detailEl = document.getElementById("sensor3dDetail");
+
+    function renderSensorPanel() {
+      const s = sensors3D.find(x => x.id === activeSensorId) || sensors3D[0];
+      pillsEl.innerHTML = sensors3D.map(item => `
+        <button type="button" class="sensor-tab ${item.id === s.id ? "active" : ""}" data-sid="${item.id}">
+          ${item.code}. ${item.short}
+        </button>
+      `).join("");
+      pillsEl.querySelectorAll("button").forEach(btn => {
+        btn.addEventListener("click", () => {
+          activeSensorId = btn.dataset.sid;
+          renderSensorPanel();
+        });
+      });
+      detailEl.innerHTML = `
+        <span class="meta-kicker">${s.cat}</span>
+        <h3>${s.code}. ${s.name}</h3>
+        <div class="kv-list">
+          <div class="kv-row">
+            <span class="kv-key">Принцип работы</span>
+            <div class="kv-val">${s.how}</div>
+          </div>
+          <div class="kv-row">
+            <span class="kv-key">Применение при ЧС</span>
+            <div class="kv-val">${s.role}</div>
+          </div>
+          <div class="kv-row">
+            <span class="kv-key">Физическое ограничение</span>
+            <div class="kv-val">${s.limit}</div>
+          </div>
+        </div>
+      `;
+    }
+    renderSensorPanel();
+
+    const droneCanvas = document.getElementById("drone3dCanvas");
+    const angleReadout = document.getElementById("droneAngleReadout");
+    let yaw = 0.58, pitch = 0.36, zoom = 1.05, autoRotate = false, rotorPhase = 0, projectedPins = [];
+
+    function project3D([x, y, z], w, h) {
+      const cy = Math.cos(yaw), sy = Math.sin(yaw);
+      const cp = Math.cos(pitch), sp = Math.sin(pitch);
+      const x1 = x * cy - z * sy;
+      const z1 = x * sy + z * cy;
+      const y2 = y * cp - z1 * sp;
+      const z2 = y * sp + z1 * cp;
+      const camDist = 420;
+      const scale = (camDist / (camDist - z2)) * zoom * (Math.min(w, h) / 300);
+      return { x: w * 0.5 + x1 * scale, y: h * 0.53 - y2 * scale, z: z2, scale };
+    }
+
+    function drawLine3D(ctx, a, b, w, h, color, width = 2) {
+      const p1 = project3D(a, w, h);
+      const p2 = project3D(b, w, h);
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width;
+      ctx.beginPath();
+      ctx.moveTo(p1.x, p1.y);
+      ctx.lineTo(p2.x, p2.y);
+      ctx.stroke();
+    }
+
+    function drawBox3D(ctx, cx, cy, cz, sx, sy, sz, w, h, fill, stroke) {
+      const hx = sx / 2, hy = sy / 2, hz = sz / 2;
+      const verts = [
+        [cx - hx, cy - hy, cz - hz], [cx + hx, cy - hy, cz - hz],
+        [cx + hx, cy + hy, cz - hz], [cx - hx, cy + hy, cz - hz],
+        [cx - hx, cy - hy, cz + hz], [cx + hx, cy - hy, cz + hz],
+        [cx + hx, cy + hy, cz + hz], [cx - hx, cy + hy, cz + hz]
+      ].map(v => project3D(v, w, h));
+
+      const faces = [
+        [0, 1, 2, 3], [4, 5, 6, 7],
+        [0, 1, 5, 4], [2, 3, 7, 6],
+        [1, 2, 6, 5], [0, 3, 7, 4]
+      ].map(idx => ({ idx, depth: idx.reduce((a, i) => a + verts[i].z, 0) / 4 }))
+       .sort((a, b) => a.depth - b.depth);
+
+      for (const f of faces) {
+        ctx.beginPath();
+        f.idx.forEach((vi, i) => i === 0 ? ctx.moveTo(verts[vi].x, verts[vi].y) : ctx.lineTo(verts[vi].x, verts[vi].y));
+        ctx.closePath();
+        ctx.fillStyle = fill;
+        ctx.fill();
+        ctx.strokeStyle = stroke;
+        ctx.lineWidth = 1.1;
+        ctx.stroke();
+      }
+    }
+
+    function renderDrone3D() {
+      const { ctx, w, h } = fitCanvas(droneCanvas);
+      ctx.clearRect(0, 0, w, h);
+
+      // Clean studio CAD grid on light background
+      ctx.strokeStyle = "rgba(12, 14, 18, 0.05)";
+      ctx.lineWidth = 1;
+      for (let x = 0; x < w; x += 36) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+      for (let y = 0; y < h; y += 36) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+
+      // Ground reference ring
+      const ringPts = [];
+      for (let i = 0; i < 40; i++) {
+        const a = (i / 40) * Math.PI * 2;
+        ringPts.push(project3D([Math.cos(a) * 140, -62, Math.sin(a) * 140], w, h));
+      }
+      ctx.beginPath();
+      ringPts.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+      ctx.closePath();
+      ctx.strokeStyle = "rgba(12, 14, 18, 0.14)";
+      ctx.setLineDash([4, 4]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Arms & landing gear
+      const motors = [[-92, 6, 84], [92, 6, 84], [-92, 6, -84], [92, 6, -84]];
+      motors.forEach(m => {
+        drawLine3D(ctx, [0, 2, 0], m, w, h, "#2c3340", 6);
+        drawLine3D(ctx, [m[0] * 0.72, -2, m[2] * 0.72], [m[0] * 0.78, -56, m[2] * 0.78], w, h, "#6b7280", 3);
+      });
+
+      // Body & sensor modules (industrial Skydio-style dark charcoal chassis on white studio bg)
+      drawBox3D(ctx, 0, 2, 0, 62, 22, 92, w, h, "#1f242d", "#0c0e12");
+      drawBox3D(ctx, 0, 26, 12, 28, 22, 28, w, h, "#e6f4ef", "#0a7f5a");
+      drawLine3D(ctx, [0, 13, -22], [0, 40, -22], w, h, "#6b7280", 2.5);
+      drawBox3D(ctx, 0, 44, -22, 24, 7, 24, w, h, "#fef3c7", "#b45309");
+      drawBox3D(ctx, 8, -24, 68, 38, 24, 24, w, h, "#e6eeff", "#0052ff");
+      drawBox3D(ctx, 0, -16, -18, 22, 10, 22, w, h, "#e6f4f1", "#0d9488");
+
+      // Propellers
+      motors.forEach((m, idx) => {
+        const mc = project3D([m[0], m[1] + 8, m[2]], w, h);
+        ctx.fillStyle = "#0c0e12";
+        ctx.beginPath();
+        ctx.arc(mc.x, mc.y, 5 * mc.scale, 0, Math.PI * 2);
+        ctx.fill();
+
+        const dir = idx % 2 === 0 ? 1 : -1;
+        const ang = rotorPhase * dir + idx;
+        const rLen = 44;
+        drawLine3D(
+          ctx,
+          [m[0] - Math.cos(ang) * rLen, m[1] + 9, m[2] - Math.sin(ang) * rLen],
+          [m[0] + Math.cos(ang) * rLen, m[1] + 9, m[2] + Math.sin(ang) * rLen],
+          w, h, "rgba(12, 14, 18, 0.55)", 2
+        );
+
+        const disc = [];
+        for (let i = 0; i < 20; i++) {
+          const a = (i / 20) * Math.PI * 2;
+          disc.push(project3D([m[0] + Math.cos(a) * rLen, m[1] + 9, m[2] + Math.sin(a) * rLen], w, h));
+        }
+        ctx.beginPath();
+        disc.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+        ctx.closePath();
+        ctx.strokeStyle = "rgba(0, 82, 255, 0.18)";
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      });
+
+      // Active sensor FoV
+      const activeS = sensors3D.find(s => s.id === activeSensorId);
+      if (activeS) {
+        if (["rgb", "thermal", "stereo"].includes(activeS.id)) {
+          const targets = [[-36, -54, 155], [36, -54, 155], [36, 12, 155], [-36, 12, 155]];
+          targets.forEach(t => drawLine3D(ctx, activeS.pos, t, w, h, activeS.color + "88", 1.4));
+          drawLine3D(ctx, targets[0], targets[1], w, h, activeS.color + "55", 1.2);
+          drawLine3D(ctx, targets[1], targets[2], w, h, activeS.color + "55", 1.2);
+          drawLine3D(ctx, targets[2], targets[3], w, h, activeS.color + "55", 1.2);
+          drawLine3D(ctx, targets[3], targets[0], w, h, activeS.color + "55", 1.2);
+        } else if (activeS.id === "lidar") {
+          for (let i = 0; i < 16; i++) {
+            const a = (i / 16) * Math.PI * 2;
+            drawLine3D(ctx, activeS.pos, [Math.cos(a) * 140, -10, Math.sin(a) * 140], w, h, "rgba(10, 127, 90, 0.45)", 1.2);
+          }
+        } else if (activeS.id === "optflow") {
+          [[-24, -62, -42], [24, -62, -42], [24, -62, 6], [-24, -62, 6]].forEach(t => {
+            drawLine3D(ctx, activeS.pos, t, w, h, "rgba(13, 148, 136, 0.55)", 1.4);
+          });
+        } else if (activeS.id === "radar") {
+          for (let r = 1; r <= 3; r++) {
+            const zDist = 68 + r * 32, sp = r * 22;
+            drawLine3D(ctx, [-sp, 12 - sp * 0.3, zDist], [sp, 12 - sp * 0.3, zDist], w, h, "rgba(79, 70, 229, 0.65)", 1.8);
+          }
+        }
+      }
+
+      // Pins
+      projectedPins = sensors3D.map(s => {
+        const p = project3D(s.pos, w, h);
+        return { ...s, px: p.x, py: p.y, pz: p.z };
+      }).sort((a, b) => a.pz - b.pz);
+
+      projectedPins.forEach(pin => {
+        const isSel = pin.id === activeSensorId;
+        const r = isSel ? 12.5 : 10;
+        ctx.beginPath();
+        ctx.arc(pin.px, pin.py, r, 0, Math.PI * 2);
+        ctx.fillStyle = isSel ? pin.color : "#ffffff";
+        ctx.fill();
+        ctx.lineWidth = isSel ? 2 : 1.5;
+        ctx.strokeStyle = isSel ? "#0c0e12" : pin.color;
+        ctx.stroke();
+
+        ctx.fillStyle = isSel ? "#ffffff" : "#0c0e12";
+        ctx.font = "700 9.5px Consolas, monospace";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(pin.code, pin.px, pin.py + 0.5);
+      });
+
+      const degY = Math.round(((yaw * 180 / Math.PI) % 360 + 360) % 360);
+      const degP = Math.round(pitch * 180 / Math.PI);
+      angleReadout.textContent = `YAW ${degY}° · PITCH ${degP}°`;
+    }
+
+    let dragging = false, movedDist = 0, lastX = 0, lastY = 0;
+    droneCanvas.addEventListener("pointerdown", e => {
+      dragging = true; movedDist = 0; lastX = e.clientX; lastY = e.clientY;
+      droneCanvas.setPointerCapture(e.pointerId);
+    });
+    droneCanvas.addEventListener("pointermove", e => {
+      if (!dragging) return;
+      const dx = e.clientX - lastX, dy = e.clientY - lastY;
+      movedDist += Math.hypot(dx, dy);
+      yaw += dx * 0.01;
+      pitch = Math.max(-1.1, Math.min(1.2, pitch + dy * 0.01));
+      lastX = e.clientX; lastY = e.clientY;
+    });
+    droneCanvas.addEventListener("pointerup", e => {
+      dragging = false;
+      if (movedDist < 6) {
+        const rect = droneCanvas.getBoundingClientRect();
+        const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+        for (let i = projectedPins.length - 1; i >= 0; i--) {
+          const p = projectedPins[i];
+          if (Math.hypot(mx - p.px, my - p.py) <= 18) {
+            activeSensorId = p.id;
+            renderSensorPanel();
+            break;
+          }
+        }
+      }
+    });
+
+    document.querySelectorAll("[data-view]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const v = btn.dataset.view;
+        if (v === "auto") {
+          autoRotate = !autoRotate;
+          btn.classList.toggle("active", autoRotate);
+          return;
+        }
+        autoRotate = false;
+        document.getElementById("autoRotateBtn").classList.remove("active");
+        document.querySelectorAll("[data-view]:not(#autoRotateBtn)").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        if (v === "iso") { yaw = 0.58; pitch = 0.36; }
+        if (v === "front") { yaw = 0.0; pitch = 0.12; }
+        if (v === "bottom") { yaw = 0.35; pitch = -0.95; }
+      });
+    });
+    document.getElementById("zoomInBtn").addEventListener("click", () => { zoom = Math.min(1.5, zoom + 0.12); });
+    document.getElementById("zoomOutBtn").addEventListener("click", () => { zoom = Math.max(0.7, zoom - 0.12); });
+
+    // =========================================================
+    // BLOCK 2: Optical & Spectral Vision Simulator
+    // =========================================================
+    const visionCanvas = document.getElementById("visionCanvas");
+    const visionInspector = document.getElementById("visionInspector");
+    const visionHintRight = document.getElementById("visionHintRight");
+    let camMode = "rgb", envMode = "day";
+
+    const camMeta = {
+      rgb: {
+        cat: "Видимый спектр",
+        title: "Дневная RGB-камера",
+        range: "400–700 нм",
+        how: "Цветная CMOS-матрица с байеровским фильтром формирует детальное изображение.",
+        chs: "Идентификация людей, техники, оценка разрушений и ортофотопланы.",
+        note: {
+          day: "Оптимально: видны человек у леса и фасад здания. Скрытый очаг внутри стены неразличим.",
+          night: "Без подсветки матрица не даёт полезного сигнала — видны лишь слабые контуры.",
+          smoke: "Частицы дыма рассеивают видимый свет: человек и очаг скрыты.",
+          glass: "При удачном угле видно помещение за стеклом, если нет сильного блика."
+        }
+      },
+      fpv: {
+        cat: "Курсовая оптика",
+        title: "FPV-камера с OSD-телеметрией",
+        range: "FOV ~145° · < 30 мс",
+        how: "Широкоугольный объектив передаёт видео с минимальной задержкой и наложением телеметрии.",
+        chs: "Ручной пролёт в узких проёмах, завалах и коридорах зданий.",
+        note: {
+          day: "Пилот контролирует горизонт, высоту и скорость в реальном времени.",
+          night: "В темноте мелкие препятствия (ветки, провода) выпадают из кадра.",
+          smoke: "При плотном задымлении пилот теряет визуальные ориентиры.",
+          glass: "Чистое стекло бликует и легко принимается за открытый проём."
+        }
+      },
+      thermal: {
+        cat: "Тепловое излучение",
+        title: "Тепловизор LWIR (8–14 мкм)",
+        range: "8–14 мкм (LWIR)",
+        how: "Микроболометр фиксирует тепловой контраст объектов без внешней подсветки.",
+        chs: "Ночной поиск пострадавших, обнаружение скрытых очагов горения в перекрытиях.",
+        note: {
+          day: "Тепловые объекты контрастны, но нагретые солнцем крыши дают фоновые помехи.",
+          night: "Максимальный контраст: человек (+36.6 °C) чётко выделяется на остывшей земле.",
+          smoke: "Длинноволновый ИК проходит сквозь лёгкий дым — видны и человек, и очаг тления.",
+          glass: "Ключевое ограничение: обычное стекло непрозрачно для LWIR и отражает как зеркало."
+        }
+      },
+      ndvi: {
+        cat: "Анализ поверхности",
+        title: "Мультиспектральная съёмка",
+        range: "R, G, B, Red Edge, NIR",
+        how: "Сравнивает отражение в красном и ближнем ИК-канале по формуле NDVI = (NIR − Red) / (NIR + Red).",
+        chs: "Оценка зон гари, подтопления и состояния растительности при экологических ЧС.",
+        note: {
+          day: "Здоровый лес отображается зелёным, строения и выжженные участки — красным и серым.",
+          night: "Пассивная съёмка без солнечного освещения невозможна.",
+          smoke: "Рассеяние света в дыму искажает спектральные индексы.",
+          glass: "Используется для картографирования открытой местности, а не осмотра зданий."
+        }
+      }
+    };
+
+    function updateVisionUI() {
+      const m = camMeta[camMode];
+      visionHintRight.textContent = m.range;
+      visionInspector.innerHTML = `
+        <div>
+          <span class="meta-kicker">${m.cat}</span>
+          <h3>${m.title}</h3>
+          <div class="kv-list">
+            <div class="kv-row">
+              <span class="kv-key">Принцип работы</span>
+              <div class="kv-val">${m.how}</div>
+            </div>
+            <div class="kv-row">
+              <span class="kv-key">Задачи при ЧС</span>
+              <div class="kv-val">${m.chs}</div>
+            </div>
+            <div class="kv-row">
+              <span class="kv-key">Текущие условия (${envMode.toUpperCase()})</span>
+              <div class="kv-val">${m.note[envMode]}</div>
+            </div>
+          </div>
+        </div>
+        <div class="note-strip ${envMode === "glass" && camMode === "thermal" ? "alert" : ""}">
+          На поисково-спасательных БПЛА обычно ставят сдвоенный подвес (RGB + тепловизор), чтобы
+          объединять тепловую метку с реальными деталями кадра.
+        </div>
+      `;
+    }
+
+    document.querySelectorAll("[data-cam]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("[data-cam]").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        camMode = btn.dataset.cam;
+        updateVisionUI();
+      });
+    });
+    document.querySelectorAll("[data-env]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("[data-env]").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        envMode = btn.dataset.env;
+        updateVisionUI();
+      });
+    });
+    updateVisionUI();
+
+    function renderVisionCanvas(t) {
+      const { ctx, w, h } = fitCanvas(visionCanvas);
+      ctx.clearRect(0, 0, w, h);
+
+      const isThermal = camMode === "thermal", isNdvi = camMode === "ndvi", isFpv = camMode === "fpv";
+      let skyCol = "#1e3a5f", groundCol = "#2d4a36", treeCol = "#1f5132", bldCol = "#475569";
+      if (envMode === "night" && !isThermal) {
+        skyCol = "#05070e"; groundCol = "#0b1118"; treeCol = "#09130e"; bldCol = "#111827";
+      }
+      if (isThermal) {
+        skyCol = "#120c2c"; groundCol = "#1e1242"; treeCol = "#261854"; bldCol = "#331a5e";
+      } else if (isNdvi) {
+        if (envMode === "night") { skyCol = "#06080d"; groundCol = "#0a0d14"; treeCol = "#0b1118"; bldCol = "#10141c"; }
+        else { skyCol = "#1b2838"; groundCol = "#7f1d1d"; treeCol = "#16a34a"; bldCol = "#64748b"; }
+      }
+
+      ctx.fillStyle = skyCol; ctx.fillRect(0, 0, w, h * 0.52);
+      ctx.fillStyle = groundCol; ctx.fillRect(0, h * 0.52, w, h * 0.48);
+
+      [0.1, 0.18, 0.27].forEach((tx, idx) => {
+        const cx = w * tx, base = h * 0.62;
+        ctx.fillStyle = isThermal ? "#2d1a5a" : (envMode === "night" ? "#080f0c" : "#3f2e21");
+        ctx.fillRect(cx - 5, base - 32, 10, 32);
+        ctx.beginPath(); ctx.arc(cx, base - 48 - idx * 4, 28 + idx * 3, 0, Math.PI * 2);
+        ctx.fillStyle = treeCol; ctx.fill();
+      });
+
+      const bx = w * 0.62, by = h * 0.34, bw = w * 0.28, bh = h * 0.34;
+      ctx.fillStyle = bldCol; ctx.fillRect(bx, by, bw, bh);
+      ctx.strokeStyle = isThermal ? "#581c87" : "#64748b"; ctx.lineWidth = 2; ctx.strokeRect(bx, by, bw, bh);
+
+      if (isThermal && envMode !== "glass") {
+        const pulse = 0.85 + 0.15 * Math.sin(t * 0.005);
+        const hx = bx + bw * 0.25, hy = by + bh * 0.68;
+        const grad = ctx.createRadialGradient(hx, hy, 2, hx, hy, 24 * pulse);
+        grad.addColorStop(0, "#ffffff"); grad.addColorStop(0.3, "#fde047");
+        grad.addColorStop(0.7, "#f97316"); grad.addColorStop(1, "rgba(249,115,22,0)");
+        ctx.fillStyle = grad; ctx.beginPath(); ctx.arc(hx, hy, 26, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#fde047"; ctx.font = "600 11px Consolas, monospace";
+        ctx.fillText("ОЧАГ +185°C", hx - 32, hy - 22);
+      }
+
+      const wx = bx + bw * 0.45, wy = by + bh * 0.22, ww = bw * 0.38, wh = bh * 0.42;
+      const inPx = wx + ww * 0.5, inPy = wy + wh * 0.72;
+      if (envMode === "glass") {
+        if (isThermal) {
+          ctx.fillStyle = "#1d103d"; ctx.fillRect(wx, wy, ww, wh);
+          ctx.strokeStyle = "#7e22ce"; ctx.strokeRect(wx, wy, ww, wh);
+          ctx.fillStyle = "#c084fc"; ctx.font = "600 10.5px Consolas, monospace";
+          ctx.fillText("СТЕКЛО (НЕПРОЗР.)", wx + 4, wy + wh / 2);
+        } else {
+          ctx.fillStyle = envMode === "night" ? "#0f172a" : "#93c5fd";
+          ctx.fillRect(wx, wy, ww, wh);
+          ctx.fillStyle = "#f97316";
+          ctx.beginPath(); ctx.arc(inPx, inPy - 12, 6, 0, Math.PI * 2); ctx.fill();
+          ctx.fillRect(inPx - 5, inPy - 5, 10, 14);
+          ctx.strokeStyle = "rgba(255,255,255,0.45)";
+          ctx.beginPath(); ctx.moveTo(wx + 4, wy + wh - 4); ctx.lineTo(wx + ww - 4, wy + 4); ctx.stroke();
+        }
+      } else {
+        ctx.fillStyle = isThermal ? "#24134a" : (envMode === "night" ? "#0a0f1d" : "#1e293b");
+        ctx.fillRect(wx, wy, ww, wh);
+      }
+
+      const px = w * 0.43, py = h * 0.67;
+      if (isThermal) {
+        const g2 = ctx.createRadialGradient(px, py - 10, 2, px, py - 10, 22);
+        g2.addColorStop(0, "#ffffff"); g2.addColorStop(0.45, "#facc15");
+        g2.addColorStop(0.8, "#ea580c"); g2.addColorStop(1, "rgba(234,88,12,0)");
+        ctx.fillStyle = g2; ctx.beginPath(); ctx.arc(px, py - 10, 22, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.arc(px, py - 20, 5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillRect(px - 4, py - 14, 8, 16);
+        ctx.fillStyle = "#fde047"; ctx.font = "600 11px Consolas, monospace";
+        ctx.fillText("ЧЕЛОВЕК +36.6°C", px - 42, py - 30);
+      } else if (envMode !== "night") {
+        ctx.fillStyle = isNdvi ? "#f43f5e" : "#f97316";
+        ctx.beginPath(); ctx.arc(px, py - 20, 5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillRect(px - 4, py - 14, 8, 16);
+        ctx.fillStyle = "#e2e8f0";
+        ctx.fillRect(px - 4, py + 2, 3, 10); ctx.fillRect(px + 1, py + 2, 3, 10);
+      } else {
+        ctx.fillStyle = "rgba(148,163,184,0.14)";
+        ctx.beginPath(); ctx.arc(px, py - 20, 4.5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillRect(px - 3.5, py - 14, 7, 15);
+      }
+
+      if (envMode === "smoke") {
+        const alpha = isThermal ? 0.22 : 0.84;
+        for (let i = 0; i < 8; i++) {
+          const sx = w * (0.2 + i * 0.1) + Math.sin(t * 0.001 + i) * 18;
+          const sy = h * (0.45 + (i % 3) * 0.09);
+          const sg = ctx.createRadialGradient(sx, sy, 10, sx, sy, 110);
+          sg.addColorStop(0, `rgba(148, 163, 184, ${alpha})`);
+          sg.addColorStop(1, "rgba(148, 163, 184, 0)");
+          ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(sx, sy, 110, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+
+      if (envMode === "night" && !isThermal) {
+        ctx.fillStyle = "rgba(2, 6, 14, 0.55)"; ctx.fillRect(0, 0, w, h);
+        ctx.fillStyle = "#94a3b8"; ctx.font = "600 11.5px Consolas, monospace";
+        ctx.fillText("LOW LIGHT — ДЕГРАДАЦИЯ ОПТИКИ", 18, h - 18);
+      }
+
+      if (isFpv) {
+        ctx.strokeStyle = "rgba(56, 189, 248, 0.85)"; ctx.lineWidth = 1.5;
+        const cx = w * 0.5, cy = h * 0.5;
+        ctx.beginPath();
+        ctx.moveTo(cx - 55, cy); ctx.lineTo(cx - 18, cy);
+        ctx.moveTo(cx + 18, cy); ctx.lineTo(cx + 55, cy);
+        ctx.moveTo(cx - 8, cy); ctx.lineTo(cx + 8, cy);
+        ctx.moveTo(cx, cy - 8); ctx.lineTo(cx, cy + 8);
+        ctx.stroke();
+        ctx.fillStyle = "#38bdf8"; ctx.font = "700 11.5px Consolas, monospace";
+        ctx.fillText("ALT 24.5 m", 18, 28);
+        ctx.fillText("SPD 8.2 m/s", 18, 46);
+        ctx.fillText("BAT 22.8 V", w - 98, 28);
+        ctx.fillText("RSSI 94%", w - 98, 46);
+      }
+
+      if (isThermal) {
+        const barX = w - 28, barY = 24, barH = 120;
+        const lg = ctx.createLinearGradient(0, barY, 0, barY + barH);
+        lg.addColorStop(0, "#ffffff"); lg.addColorStop(0.35, "#facc15");
+        lg.addColorStop(0.7, "#ea580c"); lg.addColorStop(1, "#1e1242");
+        ctx.fillStyle = lg; ctx.fillRect(barX, barY, 12, barH);
+        ctx.strokeStyle = "#cbd5e1"; ctx.strokeRect(barX, barY, 12, barH);
+        ctx.fillStyle = "#f8fafc"; ctx.font = "600 10px Consolas, monospace";
+        ctx.fillText("+185°", barX - 36, barY + 8);
+        ctx.fillText("+4°", barX - 24, barY + barH);
+      }
+    }
+
+    // =========================================================
+    // BLOCK 3: Depth & Obstacle Simulator
+    // =========================================================
+    const depthCanvas = document.getElementById("depthCanvas");
+    const depthInspector = document.getElementById("depthInspector");
+    const depthHintRight = document.getElementById("depthHintRight");
+    const depthFogBtn = document.getElementById("depthFogBtn");
+    let depthMode = "lidar", depthFog = false;
+
+    const depthMeta = {
+      lidar: {
+        cat: "Лазерное сканирование",
+        title: "LiDAR (облако точек)",
+        modeText: "TOF 905 / 1550 нм",
+        how: "Импульсный лазер замеряет дистанцию до каждой точки. Многократный отклик (multi-return) восстанавливает землю даже под кронами леса.",
+        obs: [
+          ["Дерево / Крона", "Обнаружено (multi-return)", "pill-ok"],
+          ["Провода ЛЭП", "При высокой плотности", "pill-ok"],
+          ["Стеклянный щит", "Пропуск луча", "pill-mid"],
+          ["Туман и дым", "Ложные блики", "pill-mid"]
+        ]
+      },
+      stereo: {
+        cat: "Компьютерное зрение",
+        title: "Стереокамера",
+        modeText: "Пассивная триангуляция",
+        how: "Два разнесённых объектива строят карту глубины по параллаксу текстурных деталей.",
+        obs: [
+          ["Дерево / Крона", "По текстуре", "pill-ok"],
+          ["Провода ЛЭП", "Слабая детекция", "pill-bad"],
+          ["Стеклянный щит", "Пропускает фон", "pill-bad"],
+          ["Туман и дым", "Потеря контраста", "pill-bad"]
+        ]
+      },
+      radar: {
+        cat: "Всепогодная радиолокация",
+        title: "Миллиметровый радар 77 ГГц",
+        modeText: "FMCW 77 ГГц",
+        how: "Радиоволны миллиметрового диапазона проходят сквозь осадки и дым, измеряя дистанцию и скорость сближения.",
+        obs: [
+          ["Дерево / Крона", "Крупная цель", "pill-ok"],
+          ["Провода ЛЭП", "Надёжное отражение", "pill-ok"],
+          ["Стеклянный щит", "Частичное отражение", "pill-ok"],
+          ["Туман и дым", "Стабильная работа", "pill-ok"]
+        ]
+      },
+      sonar: {
+        cat: "Ближняя зона (0.2–5 м)",
+        title: "Ультразвук и ИК ToF",
+        modeText: "Зона посадки",
+        how: "Контролируют расстояние до земли при посадке и защищают от касания стен на малой скорости.",
+        obs: [
+          ["Дерево / Крона", "Только в упор", "pill-mid"],
+          ["Провода ЛЭП", "Не обнаруживает", "pill-bad"],
+          ["Стеклянный щит", "УЗ видит; ИК пропускает", "pill-mid"],
+          ["Туман и дым", "УЗ устойчив", "pill-ok"]
+        ]
+      }
+    };
+
+    function updateDepthUI() {
+      const d = depthMeta[depthMode];
+      depthHintRight.textContent = d.modeText + (depthFog ? " · ТУМАН" : "");
+      depthInspector.innerHTML = `
+        <div>
+          <span class="meta-kicker">${d.cat}</span>
+          <h3>${d.title}</h3>
+          <div class="kv-list">
+            <div class="kv-row">
+              <span class="kv-key">Принцип работы</span>
+              <div class="kv-val">${d.how}</div>
+            </div>
+            <div class="kv-row">
+              <span class="kv-key">Поведение на преградах</span>
+              <div style="margin-top:4px;">
+                ${d.obs.map(([name, st, cls]) => `
+                  <div class="status-line">
+                    <span>${name}</span>
+                    <span class="pill ${cls}">${st}</span>
+                  </div>
+                `).join("")}
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="note-strip">
+          В сложных погодных условиях радар 77 ГГц страхует оптические камеры и лидар от пропуска проводов ЛЭП.
+        </div>
+      `;
+    }
+
+    document.querySelectorAll("[data-depth]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("[data-depth]").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        depthMode = btn.dataset.depth;
+        updateDepthUI();
+      });
+    });
+    depthFogBtn.addEventListener("click", () => {
+      depthFog = !depthFog;
+      depthFogBtn.classList.toggle("active", depthFog);
+      depthFogBtn.textContent = "Туман / Дым: " + (depthFog ? "ВКЛ" : "ВЫКЛ");
+      updateDepthUI();
+    });
+    updateDepthUI();
+
+    function renderDepthCanvas(t) {
+      const { ctx, w, h } = fitCanvas(depthCanvas);
+      ctx.clearRect(0, 0, w, h);
+
+      const groundY = h * 0.82;
+      ctx.fillStyle = "#111620"; ctx.fillRect(0, groundY, w, h - groundY);
+      ctx.strokeStyle = "#2b3547"; ctx.beginPath(); ctx.moveTo(0, groundY); ctx.lineTo(w, groundY); ctx.stroke();
+
+      const dx = w * 0.12, dy = h * 0.42;
+      ctx.fillStyle = "#38bdf8"; ctx.fillRect(dx - 16, dy - 6, 32, 12);
+      ctx.fillStyle = "#94a3b8"; ctx.fillRect(dx - 24, dy - 11, 14, 3); ctx.fillRect(dx + 10, dy - 11, 14, 3);
+
+      const wx = w * 0.44;
+      ctx.strokeStyle = "#64748b"; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(wx, groundY); ctx.lineTo(wx, h * 0.24); ctx.stroke();
+      ctx.fillStyle = "#fbbf24";
+      ctx.beginPath(); ctx.arc(wx, h * 0.28, 3, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(wx, h * 0.38, 3, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#94a3b8"; ctx.font = "11px Consolas, monospace";
+      ctx.fillText("ЛЭП", wx - 12, h * 0.21);
+
+      const gx = w * 0.60;
+      ctx.fillStyle = "rgba(125, 211, 252, 0.16)"; ctx.fillRect(gx - 3, h * 0.28, 6, groundY - h * 0.28);
+      ctx.strokeStyle = "rgba(125, 211, 252, 0.55)"; ctx.lineWidth = 1.2;
+      ctx.strokeRect(gx - 3, h * 0.28, 6, groundY - h * 0.28);
+      ctx.fillStyle = "#7dd3fc"; ctx.fillText("Стекло", gx - 20, h * 0.25);
+
+      const tx = w * 0.75;
+      ctx.fillStyle = "#475569"; ctx.fillRect(tx - 5, groundY - 45, 10, 45);
+      ctx.fillStyle = "rgba(34, 197, 94, 0.22)";
+      ctx.beginPath(); ctx.arc(tx, groundY - 68, 34, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#94a3b8"; ctx.fillText("Дерево", tx - 22, groundY - 110);
+
+      const wallX = w * 0.90;
+      ctx.fillStyle = "#334155"; ctx.fillRect(wallX, h * 0.22, 22, groundY - h * 0.22);
+      ctx.fillStyle = "#cbd5e1"; ctx.fillText("Стена", wallX - 8, h * 0.19);
+
+      if (depthFog) {
+        const fg = ctx.createLinearGradient(w * 0.22, 0, w, 0);
+        fg.addColorStop(0, "rgba(148,163,184,0)");
+        fg.addColorStop(0.25, "rgba(148,163,184,0.34)");
+        fg.addColorStop(1, "rgba(148,163,184,0.45)");
+        ctx.fillStyle = fg; ctx.fillRect(w * 0.22, 0, w * 0.78, groundY);
+      }
+
+      const rays = 18;
+      for (let i = 0; i < rays; i++) {
+        const angle = -0.52 + (i / (rays - 1)) * 1.15;
+        let maxR = w * 0.85;
+        if (depthMode === "sonar") maxR = w * 0.24;
+        if (depthMode === "stereo") maxR = depthFog ? w * 0.28 : w * 0.55;
+        if (depthMode === "lidar" && depthFog) maxR = w * 0.48;
+
+        let hitX = dx + Math.cos(angle) * maxR, hitY = dy + Math.sin(angle) * maxR, hitDetected = false;
+        const steps = 60;
+        for (let s = 1; s <= steps; s++) {
+          const dist = (s / steps) * maxR;
+          const rx = dx + Math.cos(angle) * dist, ry = dy + Math.sin(angle) * dist;
+          if (ry >= groundY) { hitX = rx; hitY = groundY; hitDetected = true; break; }
+          if (depthFog && depthMode === "lidar" && s > 18 && ((i + Math.floor(t * 0.01)) % 4 === 0)) {
+            hitX = rx; hitY = ry; hitDetected = true; break;
+          }
+          if (Math.abs(rx - wx) < 5 && (Math.abs(ry - h * 0.28) < 6 || Math.abs(ry - h * 0.38) < 6)) {
+            if (depthMode === "radar" || depthMode === "lidar") { hitX = rx; hitY = ry; hitDetected = true; break; }
+          }
+          if (Math.abs(rx - gx) < 4 && ry > h * 0.28 && ry < groundY) {
+            if (depthMode === "sonar" || depthMode === "radar") { hitX = rx; hitY = ry; hitDetected = true; break; }
+          }
+          if (Math.hypot(rx - tx, ry - (groundY - 68)) < 34) {
+            if (!(depthMode === "lidar" && i % 2 === 0)) { hitX = rx; hitY = ry; hitDetected = true; break; }
+          }
+          if (rx >= wallX && ry >= h * 0.22) { hitX = wallX; hitY = ry; hitDetected = true; break; }
+        }
+
+        const rayCol = depthMode === "lidar" ? "rgba(16,185,129,0.28)"
+          : depthMode === "radar" ? "rgba(129,140,248,0.32)"
+          : depthMode === "stereo" ? "rgba(56,189,248,0.22)" : "rgba(251,191,36,0.35)";
+        ctx.strokeStyle = rayCol; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.moveTo(dx + 16, dy); ctx.lineTo(hitX, hitY); ctx.stroke();
+
+        if (hitDetected) {
+          ctx.fillStyle = depthMode === "lidar" ? "#10b981"
+            : depthMode === "radar" ? "#818cf8"
+            : depthMode === "stereo" ? "#38bdf8" : "#fbbf24";
+          ctx.beginPath(); ctx.arc(hitX, hitY, 3.6, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+    }
+
+    // =========================================================
+    // BLOCK 4: Navigation Simulator
+    // =========================================================
+    const navCanvas = document.getElementById("navCanvas");
+    const navInspector = document.getElementById("navInspector");
+    const navHintLeft = document.getElementById("navHintLeft");
+    const navHintRight = document.getElementById("navHintRight");
+    let navMode = "open";
+
+    const navMeta = {
+      open: {
+        cat: "Штатный режим",
+        title: "Открытое небо (GNSS активен)",
+        hintLeft: "Контур: GNSS + IMU + Барометр + Магнитометр",
+        hintRight: "Ошибка позиции: ±1.0–1.5 м",
+        desc: "Спутниковая группировка задаёт координаты, барометр держит высоту, а IMU сглаживает порывы ветра.",
+        rows: [
+          ["GNSS (ГЛОНАСС/GPS)", "12+ спутников", "pill-ok"],
+          ["IMU (1000 Гц)", "Стабилизация", "pill-ok"],
+          ["Optical Flow + ToF", "Резерв у земли", "pill-ok"]
+        ]
+      },
+      indoor: {
+        cat: "GPS-denied",
+        title: "Внутри здания (без спутников)",
+        hintLeft: "Контур: IMU + Optical Flow + SLAM",
+        hintRight: "Удержание по текстуре пола и стен",
+        desc: "Перекрытия блокируют спутники, а арматура сбивает компас. Автопилот переходит на камеру потока и SLAM.",
+        rows: [
+          ["GNSS (ГЛОНАСС/GPS)", "Сигнал блокирован", "pill-bad"],
+          ["Optical Flow + ToF", "Основной датчик скорости", "pill-ok"],
+          ["VIO / LiDAR SLAM", "Локализация по стенам", "pill-ok"]
+        ]
+      },
+      jam: {
+        cat: "Аварийный режим",
+        title: "Помехи GNSS + гладкий пол",
+        hintLeft: "Контур: только IMU + барометр (ДРЕЙФ)",
+        hintRight: "Снос > 5–15 м/мин",
+        desc: "При подавлении спутников над водой или в темноте без текстуры остаётся лишь IMU — дрейф нарастает за секунды.",
+        rows: [
+          ["GNSS (ГЛОНАСС/GPS)", "Отклонён фильтром EKF", "pill-bad"],
+          ["Optical Flow", "Нет контрастной текстуры", "pill-bad"],
+          ["IMU (без коррекции)", "Накопление дрейфа", "pill-mid"]
+        ]
+      }
+    };
+
+    function updateNavUI() {
+      const n = navMeta[navMode];
+      navHintLeft.textContent = n.hintLeft;
+      navHintRight.textContent = n.hintRight;
+      navInspector.innerHTML = `
+        <div>
+          <span class="meta-kicker">${n.cat}</span>
+          <h3>${n.title}</h3>
+          <div class="kv-list">
+            <div class="kv-row">
+              <span class="kv-key">Состояние контура</span>
+              <div class="kv-val">${n.desc}</div>
+            </div>
+            <div class="kv-row">
+              <span class="kv-key">Статус подсистем</span>
+              <div style="margin-top:4px;">
+                ${n.rows.map(([k, v, c]) => `
+                  <div class="status-line">
+                    <span>${k}</span>
+                    <span class="pill ${c}">${v}</span>
+                  </div>
+                `).join("")}
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="note-strip">
+          Гироскоп удерживает угол наклона дрона, но без GNSS или Optical Flow не останавливает снос ветром по горизонтали.
+        </div>
+      `;
+    }
+
+    document.querySelectorAll("[data-nav]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("[data-nav]").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        navMode = btn.dataset.nav;
+        updateNavUI();
+      });
+    });
+    updateNavUI();
+
+    function renderNavCanvas(t) {
+      const { ctx, w, h } = fitCanvas(navCanvas);
+      ctx.clearRect(0, 0, w, h);
+
+      const split = w * 0.56;
+      ctx.strokeStyle = "#262e3d";
+      ctx.beginPath(); ctx.moveTo(split, 0); ctx.lineTo(split, h); ctx.stroke();
+
+      if (navMode === "indoor") {
+        ctx.strokeStyle = "#475569"; ctx.lineWidth = 4;
+        ctx.strokeRect(24, 28, split - 48, h - 56);
+        ctx.fillStyle = "#94a3b8"; ctx.font = "11px Consolas, monospace";
+        ctx.fillText("ПЕРЕКРЫТИЕ (GNSS БЛОКИРОВАН)", 36, 48);
+      } else if (navMode === "open") {
+        ctx.fillStyle = "#38bdf8"; ctx.font = "11px Consolas, monospace";
+        ctx.fillText("СПУТНИКИ В ПРЯМОЙ ВИДИМОСТИ", 24, 34);
+        [0.14, 0.28, 0.42].forEach((sx, idx) => {
+          const x = w * sx, y = 56 + (idx % 2) * 14;
+          ctx.fillStyle = "#fbbf24"; ctx.fillRect(x - 6, y - 3, 12, 6);
+          ctx.strokeStyle = "rgba(251,191,36,0.28)";
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(split * 0.5, h * 0.54); ctx.stroke();
+          ctx.setLineDash([]);
+        });
+      } else {
+        ctx.fillStyle = "#ef4444"; ctx.font = "11px Consolas, monospace";
+        ctx.fillText("ПОДАВЛЕНИЕ GNSS + ГЛАДКИЙ ПОЛ", 22, 34);
+      }
+
+      const cx = split * 0.5, cy = h * 0.54;
+      const driftX = navMode === "jam" ? Math.sin(t * 0.0014) * 58 + Math.cos(t * 0.0021) * 26
+        : navMode === "indoor" ? Math.sin(t * 0.002) * 8 : Math.sin(t * 0.0015) * 4;
+      const driftY = navMode === "jam" ? Math.cos(t * 0.0012) * 36 : Math.cos(t * 0.0018) * 5;
+
+      ctx.strokeStyle = "rgba(16, 185, 129, 0.55)"; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.arc(cx, cy, 18, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = "#10b981"; ctx.font = "10px Consolas, monospace";
+      ctx.fillText("ЦЕЛЬ", cx - 13, cy + 30);
+
+      const floorY = h - 42;
+      if (navMode !== "jam") {
+        for (let fx = 36; fx < split - 36; fx += 22) {
+          ctx.fillStyle = "#334155"; ctx.fillRect(fx, floorY, 10, 4);
+        }
+      } else {
+        ctx.fillStyle = "#1e293b"; ctx.fillRect(28, floorY, split - 56, 4);
+      }
+
+      if (navMode === "indoor") {
+        ctx.strokeStyle = "rgba(52, 211, 153, 0.45)";
+        ctx.beginPath();
+        ctx.moveTo(cx + driftX, cy + driftY); ctx.lineTo(cx + driftX - 28, floorY);
+        ctx.moveTo(cx + driftX, cy + driftY); ctx.lineTo(cx + driftX + 28, floorY);
+        ctx.stroke();
+      }
+
+      ctx.fillStyle = navMode === "jam" ? "#ef4444" : "#38bdf8";
+      ctx.beginPath(); ctx.arc(cx + driftX, cy + driftY, 10, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#061224"; ctx.font = "700 9px Consolas, monospace";
+      ctx.fillText("БПЛА", cx + driftX - 11, cy + driftY + 3);
+
+      const gx = split + 28, gy = 48, gw = w - split - 48, gh = h - 92;
+      ctx.strokeStyle = "#334155"; ctx.strokeRect(gx, gy, gw, gh);
+      ctx.fillStyle = "#cbd5e1"; ctx.font = "600 11px Consolas, monospace";
+      ctx.fillText("ОШИБКА ПОЗИЦИИ ВО ВРЕМЕНИ (м)", gx, gy - 10);
+
+      ctx.beginPath();
+      for (let i = 0; i <= 40; i++) {
+        const px = gx + (i / 40) * gw;
+        let errNorm = 0.08;
+        if (navMode === "indoor") errNorm = 0.12 + (i / 40) * 0.14;
+        if (navMode === "jam") errNorm = 0.08 + Math.pow(i / 40, 1.55) * 0.85;
+        const py = gy + gh - errNorm * gh;
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.strokeStyle = navMode === "jam" ? "#ef4444" : (navMode === "indoor" ? "#f59e0b" : "#10b981");
+      ctx.lineWidth = 2.5; ctx.stroke();
+
+      ctx.fillStyle = "#94a3b8"; ctx.font = "10.5px Consolas, monospace";
+      ctx.fillText("0 с", gx, gy + gh + 16);
+      ctx.fillText("60 с", gx + gw - 28, gy + gh + 16);
+    }
+
+    // =========================================================
+    // BLOCK 5: Emergency Scenarios & Quiz
+    // =========================================================
+    const scenarios = {
+      forest: {
+        title: "Поиск человека в ночном лесу (ПСР)",
+        summary: "В полной темноте видимый спектр бесполезен, а кроны мешают прямому обзору. Дрон идёт по сетке со сдвоенным подвесом (тепловизор + RGB) и дальномером.",
+        outcome: "Тепловизор LWIR выделяет сигнатуру +36.6 °C, а координаты GNSS передаются наземной группе спасателей.",
+        sensors: [
+          ["Тепловизор LWIR", "Основной поиск по контрасту", "pill-ok", "Активен"],
+          ["GNSS + IMU", "Полёт по маршрутной сетке", "pill-ok", "Активен"],
+          ["LiDAR / Радар", "Контроль высоты над лесом", "pill-ok", "Активен"],
+          ["RGB-камера", "Слепнет без прожектора", "pill-bad", "Ограничен"]
+        ]
+      },
+      fire: {
+        title: "Разведка задымлённого здания и очагов тления",
+        summary: "Плотный дым скрывает визуальные ориентиры, а железобетонные стены блокируют приём спутников GNSS.",
+        outcome: "Тепловизор находит скрытые очаги в перекрытиях, а радар 77 ГГц и Optical Flow/SLAM удерживают дрон от столкновений.",
+        sensors: [
+          ["Тепловизор LWIR", "Локализация очагов сквозь лёгкий дым", "pill-ok", "Активен"],
+          ["Радар 77 ГГц", "Защита от стен и балок в дыму", "pill-ok", "Активен"],
+          ["IMU + Optical Flow / SLAM", "Навигация внутри без GNSS", "pill-ok", "Активен"],
+          ["GNSS и RGB-камера", "Теряют сигнал и видимость", "pill-bad", "Ограничен"]
+        ]
+      },
+      flood: {
+        title: "Мониторинг паводка и ледовых заторов",
+        summary: "Задача — за один вылет отснять протяжённую береговую линию, зоны размыва и ледовые перемычки.",
+        outcome: "Мультиспектр (NIR) и RGB чётко отделяют воду от влажного грунта, ночью к мониторингу подключается тепловизор.",
+        sensors: [
+          ["RGB + Мультиспектр (NIR)", "Контур воды и зон подтопления", "pill-ok", "Активен"],
+          ["GNSS (RTK / PPK)", "Точная геопривязка ортоплана", "pill-ok", "Активен"],
+          ["Тепловизор LWIR", "Ночной контроль кромки льда", "pill-ok", "Активен"],
+          ["Optical Flow над водой", "Сбои из-за бликов и ряби", "pill-mid", "Нестабилен"]
+        ]
+      },
+      power: {
+        title: "Осмотр ЛЭП и промзон в тумане",
+        summary: "Тонкие провода трудно различить на фоне тумана, а токи высокой частоты искажают показания магнитного компаса.",
+        outcome: "Миллиметровый радар заранее фиксирует провода, а двойная GNSS-антенна задаёт курс вместо магнитометра.",
+        sensors: [
+          ["Радар 77 ГГц", "Детекция проводов сквозь туман", "pill-ok", "Активен"],
+          ["Двойная GNSS-антенна", "Курс без магнитных наводок", "pill-ok", "Активен"],
+          ["Тепловизор", "Поиск перегрева изоляторов", "pill-ok", "Активен"],
+          ["Магнитометр и стерео", "Искажаются полем и туманом", "pill-bad", "Ограничен"]
+        ]
+      }
+    };
+
+    const scenarioTabs = document.getElementById("scenarioTabs");
+    const scenarioContent = document.getElementById("scenarioContent");
+    let activeScen = "forest";
+
+    function renderScenario() {
+      const sc = scenarios[activeScen];
+      scenarioContent.innerHTML = `
+        <div>
+          <span class="meta-kicker">Практический сценарий</span>
+          <h3 style="font-size: 22px; font-weight: 600; margin-bottom: 10px;">${sc.title}</h3>
+          <p style="color: var(--ink-sec); margin-bottom: 16px;">${sc.summary}</p>
+          <div class="note-strip alert">
+            <strong>Результат для расчёта:</strong> ${sc.outcome}
+          </div>
+        </div>
+        <div>
+          ${sc.sensors.map(([name, note, cls, badge]) => `
+            <div class="status-line" style="padding: 12px 0;">
+              <div>
+                <strong style="font-size:14.5px;">${name}</strong>
+                <div style="font-size:13px; color:var(--ink-sec);">${note}</div>
+              </div>
+              <span class="pill ${cls}">${badge}</span>
+            </div>
+          `).join("")}
+        </div>
+      `;
+    }
+
+    scenarioTabs.querySelectorAll("button").forEach(btn => {
+      btn.addEventListener("click", () => {
+        scenarioTabs.querySelectorAll("button").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        activeScen = btn.dataset.scen;
+        renderScenario();
+      });
+    });
+    renderScenario();
+
+    function tick(t) {
+      rotorPhase += 0.32;
+      if (autoRotate && !dragging) yaw += 0.008;
+      renderDrone3D();
+      renderVisionCanvas(t);
+      renderDepthCanvas(t);
+      renderNavCanvas(t);
+      requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  </script>
+</body>
+</html>
